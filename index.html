@@ -108,7 +108,7 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 1.25rem;
       margin-bottom: 2rem;
     }
@@ -318,11 +318,6 @@
         <div class="kpi-sub" id="kpiArrobaMedia">0.0 @ média</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Peso Total Acumulado</div>
-        <div class="kpi-value" id="kpiPesoTotal">0 kg</div>
-        <div class="kpi-sub">Soma das pesagens atuais</div>
-      </div>
-      <div class="kpi-card">
         <div class="kpi-label">Pesagens Registradas</div>
         <div class="kpi-value" id="kpiTotalPesagens">0</div>
         <div class="kpi-sub" id="kpiUltimaLeitura">Aguardando leitura</div>
@@ -409,7 +404,7 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxRa3reCbzkE_GBbCwba8v2eq5aXlBTbI25-NKmd98LXWWX7OVXDWi1xlJBf-HSdlk/exec";
+    const API_URL = "COLE_AQUI_SUA_URL_DO_GOOGLE_APPS_SCRIPT_EXEC";
 
     let dadosRebanhoGlobal = [];
     let dadosHistoricoGlobal = [];
@@ -441,14 +436,13 @@
 
     function atualizarKPIs() {
       const totalAnimais = dadosRebanhoGlobal.length;
-      const pesoTotal = dadosRebanhoGlobal.reduce((acc, item) => acc + item.pesoAtual, 0);
-      const pesoMedio = totalAnimais > 0 ? (pesoTotal / totalAnimais) : 0;
+      const somaPesos = dadosRebanhoGlobal.reduce((acc, item) => acc + item.pesoAtual, 0);
+      const pesoMedio = totalAnimais > 0 ? (somaPesos / totalAnimais) : 0;
       const arrobaMedia = pesoMedio / 30;
 
       document.getElementById("kpiTotalAnimais").innerText = totalAnimais;
       document.getElementById("kpiPesoMedio").innerText = `${pesoMedio.toFixed(1)} kg`;
       document.getElementById("kpiArrobaMedia").innerText = `${arrobaMedia.toFixed(1)} @ média (peso vivo)`;
-      document.getElementById("kpiPesoTotal").innerText = `${pesoTotal.toFixed(1)} kg`;
       document.getElementById("kpiTotalPesagens").innerText = dadosHistoricoGlobal.length;
 
       if (dadosHistoricoGlobal.length > 0) {
