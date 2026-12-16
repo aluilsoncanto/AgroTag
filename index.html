@@ -92,6 +92,11 @@
       background-color: var(--accent-green-hover);
     }
 
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     button.secondary {
       background-color: var(--bg-hover);
       color: var(--text-primary);
@@ -261,8 +266,12 @@
       background: rgba(0, 0, 0, 0.72);
       align-items: center;
       justify-content: center;
-      z-index: 50;
+      z-index: 999;
       padding: 1rem;
+    }
+
+    .modal-backdrop.aberto {
+      display: flex;
     }
 
     .modal {
@@ -313,9 +322,9 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="secondary" onclick="abrirModalVacina()">Imputar Vacinação</button>
-      <button class="secondary" onclick="abrirModalSimulacao()">Simular Leitura NFC</button>
-      <button onclick="carregarDados()">Atualizar Dados</button>
+      <button type="button" class="secondary" id="btnAbrirVacina">Imputar Vacinação</button>
+      <button type="button" class="secondary" id="btnAbrirSimulacao">Simular Leitura NFC</button>
+      <button type="button" id="btnAtualizar">Atualizar Dados</button>
     </div>
   </header>
 
@@ -342,7 +351,7 @@
       <div class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Rebanho Catalogado e Situação Sanitária</h2>
-          <input type="text" id="campoBusca" placeholder="Buscar nome, Tag UID ou vacina..." onkeyup="filtrarRebanho()">
+          <input type="text" id="campoBusca" placeholder="Buscar nome, Tag UID ou vacina...">
         </div>
         <div class="table-wrapper">
           <table>
@@ -367,7 +376,7 @@
       <div class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Evolução de Peso</h2>
-          <select id="selectAnimalGrafico" onchange="atualizarGrafico()">
+          <select id="selectAnimalGrafico">
             <option value="TODOS">Todas as Pesagens (Cronológico)</option>
           </select>
         </div>
@@ -397,24 +406,31 @@
     </section>
   </main>
 
-  <!-- Modal Vacinação -->
   <div class="modal-backdrop" id="modalVacina">
     <div class="modal">
       <h3>Registro Sanitário e Próxima Vacina</h3>
       <div class="form-group">
         <label>Animal Catalogado</label>
-        <select id="vacAnimalSelect" onchange="preencherCamposVacina()"></select>
+        <select id="vacAnimalSelect"></select>
+      </div>
+      <div class="form-group" id="grupoUidManual" style="display:none;">
+        <label>UID da Tag NFC (caso ainda não esteja na tabela)</label>
+        <input type="text" id="vacUidManual" placeholder="Ex: 04A2B91C">
+      </div>
+      <div class="form-group" id="grupoNomeManual" style="display:none;">
+        <label>Nome / Brinco do Animal</label>
+        <input type="text" id="vacNomeManual" placeholder="Ex: Nelore 01">
       </div>
       <div class="form-group">
         <label>Já foi vacinado?</label>
-        <select id="vacStatus" onchange="calcularDiasProximaVacina()">
+        <select id="vacStatus">
           <option value="Sim">Sim</option>
           <option value="Não">Não</option>
         </select>
       </div>
       <div class="form-group">
         <label>Vacina Genérica (Bovinos)</label>
-        <select id="vacTipo" onchange="calcularDiasProximaVacina()">
+        <select id="vacTipo">
           <option value="Clostridioses (Genérica)" data-dias="180">Clostridioses (180 dias)</option>
           <option value="Raiva Bovina (Genérica)" data-dias="365">Raiva Bovina (365 dias)</option>
           <option value="Leptospirose (Genérica)" data-dias="180">Leptospirose (180 dias)</option>
@@ -424,20 +440,19 @@
       </div>
       <div class="form-group">
         <label>Data da Aplicação / Referência</label>
-        <input type="date" id="vacData" onchange="calcularDiasProximaVacina()">
+        <input type="date" id="vacData">
       </div>
       <div class="form-group">
         <label>Tempo restante para a próxima vacina (dias)</label>
         <input type="number" id="vacDiasRestantes" placeholder="Ex: 180">
       </div>
       <div class="modal-footer">
-        <button class="secondary" onclick="fecharModalVacina()">Cancelar</button>
-        <button onclick="salvarVacina()">Salvar Vacinação</button>
+        <button type="button" class="secondary" id="btnCancelarVacina">Cancelar</button>
+        <button type="button" id="btnSalvarVacina">Salvar Vacinação</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Simulação -->
   <div class="modal-backdrop" id="modalSimulacao">
     <div class="modal">
       <h3>Simular Envio ESP32 + RFID</h3>
@@ -454,8 +469,8 @@
         <input type="number" step="0.1" id="simPeso" placeholder="Ex: 485.5">
       </div>
       <div class="modal-footer">
-        <button class="secondary" onclick="fecharModalSimulacao()">Cancelar</button>
-        <button onclick="enviarSimulacao()">Enviar para Planilha</button>
+        <button type="button" class="secondary" id="btnCancelarSimulacao">Cancelar</button>
+        <button type="button" id="btnEnviarSimulacao">Enviar para Planilha</button>
       </div>
     </div>
   </div>
@@ -468,18 +483,13 @@
     let chartInstance = null;
 
     async function carregarDados() {
-      if (API_URL.includes("COLE_AQUI")) {
-        alert("Configure a constante API_URL no código HTML com o link /exec do seu Google Apps Script.");
-        return;
-      }
-
       try {
         const resposta = await fetch(API_URL);
         const json = await resposta.json();
 
         if (json.status === "sucesso") {
-          dadosRebanhoGlobal = json.rebanho;
-          dadosHistoricoGlobal = json.historico;
+          dadosRebanhoGlobal = Array.isArray(json.rebanho) ? json.rebanho : [];
+          dadosHistoricoGlobal = Array.isArray(json.historico) ? json.historico : [];
           atualizarKPIs();
           renderizarTabelaRebanho(dadosRebanhoGlobal);
           renderizarTabelaHistorico(dadosHistoricoGlobal);
@@ -488,12 +498,14 @@
         }
       } catch (erro) {
         console.error("Erro ao buscar dados:", erro);
+        document.getElementById("tabelaRebanho").innerHTML =
+          `<tr><td colspan="7">Não foi possível carregar os dados agora. Você ainda pode usar Simular Leitura NFC ou Imputar Vacinação.</td></tr>`;
       }
     }
 
     function atualizarKPIs() {
       const totalAnimais = dadosRebanhoGlobal.length;
-      const somaPesos = dadosRebanhoGlobal.reduce((acc, item) => acc + item.pesoAtual, 0);
+      const somaPesos = dadosRebanhoGlobal.reduce((acc, item) => acc + (Number(item.pesoAtual) || 0), 0);
       const pesoMedio = totalAnimais > 0 ? (somaPesos / totalAnimais) : 0;
       const arrobaMedia = pesoMedio / 30;
 
@@ -508,18 +520,18 @@
     }
 
     function formatarSituacaoVacina(animal) {
-      const vacinado = String(animal.vacinado || "Não");
       const tipo = animal.vacinaTipo || "Clostridioses (Genérica)";
       const dias = animal.diasProximaVacina;
 
       let prazoTexto = "Prazo não definido";
-      if (dias !== null && dias !== undefined && !isNaN(dias)) {
-        if (dias > 0) {
-          prazoTexto = `Faltam ${dias} dia(s)`;
-        } else if (dias === 0) {
+      if (dias !== null && dias !== undefined && dias !== "" && !isNaN(Number(dias))) {
+        const numDias = Number(dias);
+        if (numDias > 0) {
+          prazoTexto = `Faltam ${numDias} dia(s)`;
+        } else if (numDias === 0) {
           prazoTexto = "Vence hoje";
         } else {
-          prazoTexto = `Atrasada há ${Math.abs(dias)} dia(s)`;
+          prazoTexto = `Atrasada há ${Math.abs(numDias)} dia(s)`;
         }
       }
 
@@ -528,43 +540,52 @@
 
     function renderizarTabelaRebanho(lista) {
       const tbody = document.getElementById("tabelaRebanho");
-      if (lista.length === 0) {
+      if (!lista || lista.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7">Nenhum animal catalogado ainda.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = lista.map(animal => {
+        const ganho = Number(animal.ganho) || 0;
         let classeBadge = "badge-neu";
         let sinal = "";
-        if (animal.ganho > 0) {
+        if (ganho > 0) {
           classeBadge = "badge-pos";
           sinal = "+";
-        } else if (animal.ganho < 0) {
+        } else if (ganho < 0) {
           classeBadge = "badge-neg";
         }
 
-        const vacinadoSim = String(animal.vacinado).toLowerCase() === "sim";
+        const vacinadoSim = String(animal.vacinado || "").toLowerCase() === "sim";
         const badgeVacina = vacinadoSim
           ? `<span class="badge badge-pos">Sim</span>`
           : `<span class="badge badge-warn">Não</span>`;
+
+        const uidSeguro = String(animal.uid || "").replace(/"/g, "&quot;");
 
         return `
           <tr>
             <td><strong>${animal.uid}</strong></td>
             <td>${animal.nome}</td>
-            <td><strong>${animal.pesoAtual.toFixed(1)} kg</strong></td>
-            <td><span class="badge ${classeBadge}">${sinal}${animal.ganho.toFixed(1)} kg</span></td>
+            <td><strong>${(Number(animal.pesoAtual) || 0).toFixed(1)} kg</strong></td>
+            <td><span class="badge ${classeBadge}">${sinal}${ganho.toFixed(1)} kg</span></td>
             <td>${badgeVacina}</td>
             <td>${formatarSituacaoVacina(animal)}</td>
-            <td><button class="small secondary" onclick="abrirModalVacina('${animal.uid}')">Editar</button></td>
+            <td><button type="button" class="small secondary btn-editar-animal" data-uid="${uidSeguro}">Editar</button></td>
           </tr>
         `;
       }).join("");
+
+      document.querySelectorAll(".btn-editar-animal").forEach(btn => {
+        btn.addEventListener("click", () => {
+          abrirModalVacina(btn.getAttribute("data-uid"));
+        });
+      });
     }
 
     function renderizarTabelaHistorico(lista) {
       const tbody = document.getElementById("tabelaHistorico");
-      if (lista.length === 0) {
+      if (!lista || lista.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4">Nenhuma pesagem no histórico.</td></tr>`;
         return;
       }
@@ -574,7 +595,7 @@
           <td>${reg.dataHora}</td>
           <td>${reg.uid}</td>
           <td>${reg.nome}</td>
-          <td><strong>${reg.peso.toFixed(1)} kg</strong></td>
+          <td><strong>${(Number(reg.peso) || 0).toFixed(1)} kg</strong></td>
         </tr>
       `).join("");
     }
@@ -582,8 +603,8 @@
     function filtrarRebanho() {
       const termo = document.getElementById("campoBusca").value.toLowerCase();
       const filtrados = dadosRebanhoGlobal.filter(item =>
-        String(item.nome).toLowerCase().includes(termo) ||
-        String(item.uid).toLowerCase().includes(termo) ||
+        String(item.nome || "").toLowerCase().includes(termo) ||
+        String(item.uid || "").toLowerCase().includes(termo) ||
         String(item.vacinaTipo || "").toLowerCase().includes(termo) ||
         String(item.vacinado || "").toLowerCase().includes(termo)
       );
@@ -606,41 +627,73 @@
     }
 
     function abrirModalVacina(uidSelecionado = "") {
-      if (dadosRebanhoGlobal.length === 0) {
-        alert("Nenhum animal catalogado para registrar vacinação.");
-        return;
-      }
-
       const select = document.getElementById("vacAnimalSelect");
-      select.innerHTML = dadosRebanhoGlobal.map(a =>
-        `<option value="${a.uid}">${a.nome} (${a.uid})</option>`
-      ).join("");
+      const grupoUidManual = document.getElementById("grupoUidManual");
+      const grupoNomeManual = document.getElementById("grupoNomeManual");
 
-      if (uidSelecionado) {
-        select.value = uidSelecionado;
+      if (dadosRebanhoGlobal.length > 0) {
+        select.innerHTML = dadosRebanhoGlobal.map(a =>
+          `<option value="${String(a.uid).replace(/"/g, "&quot;")}">${a.nome} (${a.uid})</option>`
+        ).join("") + `<option value="__NOVO__">Novo / Outro animal (digitar UID e nome)</option>`;
+
+        if (uidSelecionado && dadosRebanhoGlobal.some(a => String(a.uid) === String(uidSelecionado))) {
+          select.value = uidSelecionado;
+        } else {
+          select.selectedIndex = 0;
+        }
+      } else {
+        select.innerHTML = `<option value="__NOVO__">Novo animal (digitar UID e nome)</option>`;
+        select.value = "__NOVO__";
       }
+
+      const isNovo = select.value === "__NOVO__";
+      grupoUidManual.style.display = isNovo ? "block" : "none";
+      grupoNomeManual.style.display = isNovo ? "block" : "none";
 
       preencherCamposVacina();
-      document.getElementById("modalVacina").style.display = "flex";
+      document.getElementById("modalVacina").classList.add("aberto");
     }
 
     function fecharModalVacina() {
-      document.getElementById("modalVacina").style.display = "none";
+      document.getElementById("modalVacina").classList.remove("aberto");
     }
 
     function preencherCamposVacina() {
       const uid = document.getElementById("vacAnimalSelect").value;
-      const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(uid));
+      const grupoUidManual = document.getElementById("grupoUidManual");
+      const grupoNomeManual = document.getElementById("grupoNomeManual");
       const hojeISO = new Date().toISOString().split("T")[0];
 
+      const isNovo = uid === "__NOVO__";
+      grupoUidManual.style.display = isNovo ? "block" : "none";
+      grupoNomeManual.style.display = isNovo ? "block" : "none";
+
+      if (isNovo) {
+        document.getElementById("vacUidManual").value = "";
+        document.getElementById("vacNomeManual").value = "";
+        document.getElementById("vacStatus").value = "Sim";
+        document.getElementById("vacTipo").selectedIndex = 0;
+        document.getElementById("vacData").value = hojeISO;
+        calcularDiasProximaVacina();
+        return;
+      }
+
+      const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(uid));
       if (animal) {
-        document.getElementById("vacStatus").value = String(animal.vacinado).toLowerCase() === "sim" ? "Sim" : "Não";
-        if (animal.vacinaTipo) {
-          document.getElementById("vacTipo").value = animal.vacinaTipo;
+        document.getElementById("vacStatus").value = String(animal.vacinado || "").toLowerCase() === "sim" ? "Sim" : "Não";
+
+        const selectTipo = document.getElementById("vacTipo");
+        const encontrouTipo = Array.from(selectTipo.options).some(opt => opt.value === animal.vacinaTipo);
+        if (encontrouTipo) {
+          selectTipo.value = animal.vacinaTipo;
+        } else {
+          selectTipo.selectedIndex = 0;
         }
+
         document.getElementById("vacData").value = animal.dataVacina || hojeISO;
-        if (animal.diasProximaVacina !== null && animal.diasProximaVacina !== undefined) {
-          document.getElementById("vacDiasRestantes").value = animal.diasProximaVacina;
+
+        if (animal.diasProximaVacina !== null && animal.diasProximaVacina !== undefined && animal.diasProximaVacina !== "") {
+          document.getElementById("vacDiasRestantes").value = Number(animal.diasProximaVacina);
         } else {
           calcularDiasProximaVacina();
         }
@@ -650,7 +703,7 @@
     function calcularDiasProximaVacina() {
       const status = document.getElementById("vacStatus").value;
       const selectTipo = document.getElementById("vacTipo");
-      const intervaloDias = parseInt(selectTipo.options[selectTipo.selectedIndex].getAttribute("data-dias")) || 180;
+      const intervaloDias = parseInt(selectTipo.options[selectTipo.selectedIndex].getAttribute("data-dias"), 10) || 180;
       const dataStr = document.getElementById("vacData").value;
 
       if (status === "Não") {
@@ -664,7 +717,12 @@
       }
 
       const partes = dataStr.split("-");
-      const dataAplicacao = new Date(partes[0], partes[1] - 1, partes[2]);
+      if (partes.length !== 3) {
+        document.getElementById("vacDiasRestantes").value = intervaloDias;
+        return;
+      }
+
+      const dataAplicacao = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
       const dataProxima = new Date(dataAplicacao.getTime() + intervaloDias * 24 * 60 * 60 * 1000);
       const hoje = new Date();
       hoje.setHours(0, 0, 0, 0);
@@ -674,14 +732,37 @@
     }
 
     async function salvarVacina() {
-      const uid = document.getElementById("vacAnimalSelect").value;
-      const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(uid));
-      if (!animal) return;
+      const btnSalvar = document.getElementById("btnSalvarVacina");
+      const selectVal = document.getElementById("vacAnimalSelect").value;
+
+      let uid = selectVal;
+      let nome = "";
+      let pesoAtual = 0;
+
+      if (selectVal === "__NOVO__") {
+        uid = document.getElementById("vacUidManual").value.trim().toUpperCase();
+        nome = document.getElementById("vacNomeManual").value.trim();
+        if (!uid || !nome) {
+          alert("Informe o UID da Tag e o Nome do animal.");
+          return;
+        }
+      } else {
+        const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(selectVal));
+        if (!animal) {
+          alert("Animal não encontrado.");
+          return;
+        }
+        nome = animal.nome;
+        pesoAtual = Number(animal.pesoAtual) || 0;
+      }
 
       const vacinado = document.getElementById("vacStatus").value;
       const vacinaTipo = document.getElementById("vacTipo").value;
       const dataVacina = document.getElementById("vacData").value;
-      const diasProximaVacina = parseInt(document.getElementById("vacDiasRestantes").value);
+      const diasProximaVacina = parseInt(document.getElementById("vacDiasRestantes").value, 10);
+
+      btnSalvar.disabled = true;
+      btnSalvar.innerText = "Salvando...";
 
       try {
         await fetch(API_URL, {
@@ -689,9 +770,9 @@
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            uid: animal.uid,
-            nome: animal.nome,
-            peso: animal.pesoAtual,
+            uid,
+            nome,
+            peso: pesoAtual,
             vacinado,
             vacinaTipo,
             dataVacina,
@@ -703,6 +784,9 @@
         setTimeout(carregarDados, 1200);
       } catch (erro) {
         alert("Erro ao salvar vacinação: " + erro);
+      } finally {
+        btnSalvar.disabled = false;
+        btnSalvar.innerText = "Salvar Vacinação";
       }
     }
 
@@ -715,7 +799,7 @@
       }
 
       const labels = dadosFiltrados.map(item => `${item.dataHora} (${item.nome})`);
-      const valores = dadosFiltrados.map(item => item.peso);
+      const valores = dadosFiltrados.map(item => Number(item.peso) || 0);
 
       const ctx = document.getElementById("graficoPeso").getContext("2d");
       if (chartInstance) {
@@ -757,14 +841,15 @@
     }
 
     function abrirModalSimulacao() {
-      document.getElementById("modalSimulacao").style.display = "flex";
+      document.getElementById("modalSimulacao").classList.add("aberto");
     }
 
     function fecharModalSimulacao() {
-      document.getElementById("modalSimulacao").style.display = "none";
+      document.getElementById("modalSimulacao").classList.remove("aberto");
     }
 
     async function enviarSimulacao() {
+      const btnEnviar = document.getElementById("btnEnviarSimulacao");
       const uid = document.getElementById("simUid").value.trim();
       const nome = document.getElementById("simNome").value.trim();
       const peso = parseFloat(document.getElementById("simPeso").value);
@@ -773,6 +858,9 @@
         alert("Preencha todos os campos corretamente.");
         return;
       }
+
+      btnEnviar.disabled = true;
+      btnEnviar.innerText = "Enviando...";
 
       try {
         await fetch(API_URL, {
@@ -786,10 +874,31 @@
         setTimeout(carregarDados, 1200);
       } catch (erro) {
         alert("Erro ao enviar simulação: " + erro);
+      } finally {
+        btnEnviar.disabled = false;
+        btnEnviar.innerText = "Enviar para Planilha";
       }
     }
 
-    window.onload = carregarDados;
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btnAbrirVacina").addEventListener("click", () => abrirModalVacina());
+      document.getElementById("btnCancelarVacina").addEventListener("click", fecharModalVacina);
+      document.getElementById("btnSalvarVacina").addEventListener("click", salvarVacina);
+      document.getElementById("vacAnimalSelect").addEventListener("change", preencherCamposVacina);
+      document.getElementById("vacStatus").addEventListener("change", calcularDiasProximaVacina);
+      document.getElementById("vacTipo").addEventListener("change", calcularDiasProximaVacina);
+      document.getElementById("vacData").addEventListener("change", calcularDiasProximaVacina);
+
+      document.getElementById("btnAbrirSimulacao").addEventListener("click", abrirModalSimulacao);
+      document.getElementById("btnCancelarSimulacao").addEventListener("click", fecharModalSimulacao);
+      document.getElementById("btnEnviarSimulacao").addEventListener("click", enviarSimulacao);
+
+      document.getElementById("btnAtualizar").addEventListener("click", carregarDados);
+      document.getElementById("campoBusca").addEventListener("keyup", filtrarRebanho);
+      document.getElementById("selectAnimalGrafico").addEventListener("change", atualizarGrafico);
+
+      carregarDados();
+    });
   </script>
 </body>
 </html>
