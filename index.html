@@ -72,6 +72,7 @@
 
     .header-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.75rem;
     }
 
@@ -100,8 +101,13 @@
       background-color: #475569;
     }
 
+    button.small {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.75rem;
+    }
+
     .container {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 2rem;
     }
@@ -142,12 +148,12 @@
 
     .main-grid {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.5fr 1fr;
       gap: 1.5rem;
       margin-bottom: 2rem;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1024px) {
       .main-grid {
         grid-template-columns: 1fr;
       }
@@ -175,7 +181,7 @@
       font-weight: 600;
     }
 
-    input[type="text"], select {
+    input[type="text"], input[type="number"], input[type="date"], select {
       background-color: var(--bg-body);
       border: 1px solid var(--border-color);
       color: var(--text-primary);
@@ -185,34 +191,34 @@
       outline: none;
     }
 
-    input[type="text"]:focus, select:focus {
+    input:focus, select:focus {
       border-color: var(--accent-green);
     }
 
     .table-wrapper {
       overflow-x: auto;
-      max-height: 420px;
+      max-height: 440px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
     }
 
     th {
       background-color: var(--bg-body);
       color: var(--text-secondary);
       font-weight: 600;
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 0.85rem;
       position: sticky;
       top: 0;
       border-bottom: 1px solid var(--border-color);
     }
 
     td {
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 0.85rem;
       border-bottom: 1px solid var(--border-color);
     }
 
@@ -225,6 +231,7 @@
       border-radius: 4px;
       font-size: 0.75rem;
       font-weight: 600;
+      display: inline-block;
     }
 
     .badge-pos {
@@ -242,14 +249,20 @@
       color: var(--text-secondary);
     }
 
+    .badge-warn {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       align-items: center;
       justify-content: center;
       z-index: 50;
+      padding: 1rem;
     }
 
     .modal {
@@ -258,7 +271,7 @@
       border-radius: 10px;
       padding: 1.5rem;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
     }
 
     .modal h3 {
@@ -267,7 +280,7 @@
     }
 
     .form-group {
-      margin-bottom: 1rem;
+      margin-bottom: 0.95rem;
     }
 
     .form-group label {
@@ -277,7 +290,7 @@
       margin-bottom: 0.35rem;
     }
 
-    .form-group input {
+    .form-group input, .form-group select {
       width: 100%;
     }
 
@@ -300,6 +313,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button class="secondary" onclick="abrirModalVacina()">Imputar Vacinação</button>
       <button class="secondary" onclick="abrirModalSimulacao()">Simular Leitura NFC</button>
       <button onclick="carregarDados()">Atualizar Dados</button>
     </div>
@@ -327,22 +341,24 @@
     <section class="main-grid">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Rebanho Catalogado</h2>
-          <input type="text" id="campoBusca" placeholder="Buscar por nome ou Tag UID..." onkeyup="filtrarRebanho()">
+          <h2 class="panel-title">Rebanho Catalogado e Situação Sanitária</h2>
+          <input type="text" id="campoBusca" placeholder="Buscar nome, Tag UID ou vacina..." onkeyup="filtrarRebanho()">
         </div>
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Tag NFC (UID)</th>
-                <th>Identificação / Nome</th>
+                <th>Tag UID</th>
+                <th>Nome / Brinco</th>
                 <th>Peso Atual</th>
                 <th>Variação</th>
-                <th>Última Pesagem</th>
+                <th>Vacinado</th>
+                <th>Vacina / Próx. Dose</th>
+                <th>Ação</th>
               </tr>
             </thead>
             <tbody id="tabelaRebanho">
-              <tr><td colspan="5">Carregando dados da planilha...</td></tr>
+              <tr><td colspan="7">Carregando dados da planilha...</td></tr>
             </tbody>
           </table>
         </div>
@@ -352,7 +368,7 @@
         <div class="panel-header">
           <h2 class="panel-title">Evolução de Peso</h2>
           <select id="selectAnimalGrafico" onchange="atualizarGrafico()">
-            <option value="TODOS">Média Geral por Data</option>
+            <option value="TODOS">Todas as Pesagens (Cronológico)</option>
           </select>
         </div>
         <canvas id="graficoPeso" height="240"></canvas>
@@ -381,6 +397,47 @@
     </section>
   </main>
 
+  <!-- Modal Vacinação -->
+  <div class="modal-backdrop" id="modalVacina">
+    <div class="modal">
+      <h3>Registro Sanitário e Próxima Vacina</h3>
+      <div class="form-group">
+        <label>Animal Catalogado</label>
+        <select id="vacAnimalSelect" onchange="preencherCamposVacina()"></select>
+      </div>
+      <div class="form-group">
+        <label>Já foi vacinado?</label>
+        <select id="vacStatus" onchange="calcularDiasProximaVacina()">
+          <option value="Sim">Sim</option>
+          <option value="Não">Não</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Vacina Genérica (Bovinos)</label>
+        <select id="vacTipo" onchange="calcularDiasProximaVacina()">
+          <option value="Clostridioses (Genérica)" data-dias="180">Clostridioses (180 dias)</option>
+          <option value="Raiva Bovina (Genérica)" data-dias="365">Raiva Bovina (365 dias)</option>
+          <option value="Leptospirose (Genérica)" data-dias="180">Leptospirose (180 dias)</option>
+          <option value="IBR / BVD Reprodutiva (Genérica)" data-dias="365">IBR / BVD Reprodutiva (365 dias)</option>
+          <option value="Polivalente / Reforço Geral (Genérica)" data-dias="90">Polivalente / Reforço Geral (90 dias)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Data da Aplicação / Referência</label>
+        <input type="date" id="vacData" onchange="calcularDiasProximaVacina()">
+      </div>
+      <div class="form-group">
+        <label>Tempo restante para a próxima vacina (dias)</label>
+        <input type="number" id="vacDiasRestantes" placeholder="Ex: 180">
+      </div>
+      <div class="modal-footer">
+        <button class="secondary" onclick="fecharModalVacina()">Cancelar</button>
+        <button onclick="salvarVacina()">Salvar Vacinação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Simulação -->
   <div class="modal-backdrop" id="modalSimulacao">
     <div class="modal">
       <h3>Simular Envio ESP32 + RFID</h3>
@@ -450,10 +507,29 @@
       }
     }
 
+    function formatarSituacaoVacina(animal) {
+      const vacinado = String(animal.vacinado || "Não");
+      const tipo = animal.vacinaTipo || "Clostridioses (Genérica)";
+      const dias = animal.diasProximaVacina;
+
+      let prazoTexto = "Prazo não definido";
+      if (dias !== null && dias !== undefined && !isNaN(dias)) {
+        if (dias > 0) {
+          prazoTexto = `Faltam ${dias} dia(s)`;
+        } else if (dias === 0) {
+          prazoTexto = "Vence hoje";
+        } else {
+          prazoTexto = `Atrasada há ${Math.abs(dias)} dia(s)`;
+        }
+      }
+
+      return `<div><strong>${tipo}</strong></div><div style="font-size:0.75rem;color:#94a3b8;">${prazoTexto}</div>`;
+    }
+
     function renderizarTabelaRebanho(lista) {
       const tbody = document.getElementById("tabelaRebanho");
       if (lista.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5">Nenhum animal catalogado ainda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7">Nenhum animal catalogado ainda.</td></tr>`;
         return;
       }
 
@@ -467,13 +543,20 @@
           classeBadge = "badge-neg";
         }
 
+        const vacinadoSim = String(animal.vacinado).toLowerCase() === "sim";
+        const badgeVacina = vacinadoSim
+          ? `<span class="badge badge-pos">Sim</span>`
+          : `<span class="badge badge-warn">Não</span>`;
+
         return `
           <tr>
             <td><strong>${animal.uid}</strong></td>
             <td>${animal.nome}</td>
             <td><strong>${animal.pesoAtual.toFixed(1)} kg</strong></td>
             <td><span class="badge ${classeBadge}">${sinal}${animal.ganho.toFixed(1)} kg</span></td>
-            <td>${animal.atualizacao}</td>
+            <td>${badgeVacina}</td>
+            <td>${formatarSituacaoVacina(animal)}</td>
+            <td><button class="small secondary" onclick="abrirModalVacina('${animal.uid}')">Editar</button></td>
           </tr>
         `;
       }).join("");
@@ -500,7 +583,9 @@
       const termo = document.getElementById("campoBusca").value.toLowerCase();
       const filtrados = dadosRebanhoGlobal.filter(item =>
         String(item.nome).toLowerCase().includes(termo) ||
-        String(item.uid).toLowerCase().includes(termo)
+        String(item.uid).toLowerCase().includes(termo) ||
+        String(item.vacinaTipo || "").toLowerCase().includes(termo) ||
+        String(item.vacinado || "").toLowerCase().includes(termo)
       );
       renderizarTabelaRebanho(filtrados);
     }
@@ -518,6 +603,107 @@
       });
 
       select.value = valorAtual || "TODOS";
+    }
+
+    function abrirModalVacina(uidSelecionado = "") {
+      if (dadosRebanhoGlobal.length === 0) {
+        alert("Nenhum animal catalogado para registrar vacinação.");
+        return;
+      }
+
+      const select = document.getElementById("vacAnimalSelect");
+      select.innerHTML = dadosRebanhoGlobal.map(a =>
+        `<option value="${a.uid}">${a.nome} (${a.uid})</option>`
+      ).join("");
+
+      if (uidSelecionado) {
+        select.value = uidSelecionado;
+      }
+
+      preencherCamposVacina();
+      document.getElementById("modalVacina").style.display = "flex";
+    }
+
+    function fecharModalVacina() {
+      document.getElementById("modalVacina").style.display = "none";
+    }
+
+    function preencherCamposVacina() {
+      const uid = document.getElementById("vacAnimalSelect").value;
+      const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(uid));
+      const hojeISO = new Date().toISOString().split("T")[0];
+
+      if (animal) {
+        document.getElementById("vacStatus").value = String(animal.vacinado).toLowerCase() === "sim" ? "Sim" : "Não";
+        if (animal.vacinaTipo) {
+          document.getElementById("vacTipo").value = animal.vacinaTipo;
+        }
+        document.getElementById("vacData").value = animal.dataVacina || hojeISO;
+        if (animal.diasProximaVacina !== null && animal.diasProximaVacina !== undefined) {
+          document.getElementById("vacDiasRestantes").value = animal.diasProximaVacina;
+        } else {
+          calcularDiasProximaVacina();
+        }
+      }
+    }
+
+    function calcularDiasProximaVacina() {
+      const status = document.getElementById("vacStatus").value;
+      const selectTipo = document.getElementById("vacTipo");
+      const intervaloDias = parseInt(selectTipo.options[selectTipo.selectedIndex].getAttribute("data-dias")) || 180;
+      const dataStr = document.getElementById("vacData").value;
+
+      if (status === "Não") {
+        document.getElementById("vacDiasRestantes").value = 0;
+        return;
+      }
+
+      if (!dataStr) {
+        document.getElementById("vacDiasRestantes").value = intervaloDias;
+        return;
+      }
+
+      const partes = dataStr.split("-");
+      const dataAplicacao = new Date(partes[0], partes[1] - 1, partes[2]);
+      const dataProxima = new Date(dataAplicacao.getTime() + intervaloDias * 24 * 60 * 60 * 1000);
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+
+      const diffDias = Math.ceil((dataProxima - hoje) / (1000 * 60 * 60 * 24));
+      document.getElementById("vacDiasRestantes").value = diffDias;
+    }
+
+    async function salvarVacina() {
+      const uid = document.getElementById("vacAnimalSelect").value;
+      const animal = dadosRebanhoGlobal.find(a => String(a.uid) === String(uid));
+      if (!animal) return;
+
+      const vacinado = document.getElementById("vacStatus").value;
+      const vacinaTipo = document.getElementById("vacTipo").value;
+      const dataVacina = document.getElementById("vacData").value;
+      const diasProximaVacina = parseInt(document.getElementById("vacDiasRestantes").value);
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: animal.uid,
+            nome: animal.nome,
+            peso: animal.pesoAtual,
+            vacinado,
+            vacinaTipo,
+            dataVacina,
+            diasProximaVacina: isNaN(diasProximaVacina) ? 0 : diasProximaVacina
+          })
+        });
+
+        fecharModalVacina();
+        setTimeout(carregarDados, 1200);
+      } catch (erro) {
+        alert("Erro ao salvar vacinação: " + erro);
+      }
     }
 
     function atualizarGrafico() {
