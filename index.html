@@ -114,14 +114,51 @@
     .container {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 2rem;
+      padding: 1.75rem 2rem 2.5rem;
+    }
+
+    .tabs-nav {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .tab-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.ativa {
+      background-color: var(--bg-card);
+      color: var(--accent-green);
+      border-color: var(--border-color);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.ativa {
+      display: block;
     }
 
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 1.25rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1.75rem;
     }
 
     .kpi-card {
@@ -151,25 +188,13 @@
       margin-top: 0.25rem;
     }
 
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
-
-    @media (max-width: 1024px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
     .panel {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 1.5rem;
       overflow: hidden;
+      margin-bottom: 1.5rem;
     }
 
     .panel-header {
@@ -184,6 +209,13 @@
     .panel-title {
       font-size: 1.05rem;
       font-weight: 600;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
     }
 
     input[type="text"], input[type="number"], input[type="date"], select {
@@ -202,7 +234,7 @@
 
     .table-wrapper {
       overflow-x: auto;
-      max-height: 440px;
+      max-height: 460px;
     }
 
     table {
@@ -257,6 +289,19 @@
     .badge-warn {
       background-color: rgba(245, 158, 11, 0.15);
       color: var(--accent-amber);
+    }
+
+    .chart-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .chart-meta strong {
+      color: var(--text-primary);
     }
 
     .modal-backdrop {
@@ -329,26 +374,30 @@
   </header>
 
   <main class="container">
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Total Catalogado</div>
-        <div class="kpi-value" id="kpiTotalAnimais">0</div>
-        <div class="kpi-sub">Tags NFC registradas</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Peso Médio do Rebanho</div>
-        <div class="kpi-value" id="kpiPesoMedio">0 kg</div>
-        <div class="kpi-sub" id="kpiArrobaMedia">0.0 @ média</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pesagens Registradas</div>
-        <div class="kpi-value" id="kpiTotalPesagens">0</div>
-        <div class="kpi-sub" id="kpiUltimaLeitura">Aguardando leitura</div>
-      </div>
-    </section>
+    <nav class="tabs-nav" aria-label="Seções do painel">
+      <button type="button" class="tab-btn ativa" data-tab="aba-rebanho">Rebanho e Vacinação</button>
+      <button type="button" class="tab-btn" data-tab="aba-evolucao">Evolução e Histórico</button>
+    </nav>
 
-    <section class="main-grid">
-      <div class="panel">
+    <div id="aba-rebanho" class="tab-content ativa">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Catalogado</div>
+          <div class="kpi-value" id="kpiTotalAnimais">0</div>
+          <div class="kpi-sub">Tags NFC registradas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Peso Médio do Rebanho</div>
+          <div class="kpi-value" id="kpiPesoMedio">0.0 kg</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pesagens Registradas</div>
+          <div class="kpi-value" id="kpiTotalPesagens">0</div>
+          <div class="kpi-sub" id="kpiUltimaLeitura">Aguardando leitura</div>
+        </div>
+      </section>
+
+      <section class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Rebanho Catalogado e Situação Sanitária</h2>
           <input type="text" id="campoBusca" placeholder="Buscar nome, Tag UID ou vacina...">
@@ -371,39 +420,51 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
+    </div>
 
-      <div class="panel">
+    <div id="aba-evolucao" class="tab-content">
+      <section class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Evolução de Peso</h2>
           <select id="selectAnimalGrafico">
             <option value="TODOS">Todas as Pesagens (Cronológico)</option>
           </select>
         </div>
-        <canvas id="graficoPeso" height="240"></canvas>
-      </div>
-    </section>
+        <div class="chart-meta" id="resumoGrafico">
+          <span>Registros exibidos: <strong>0</strong></span>
+          <span>Variação no período: <strong>0.0 kg</strong></span>
+        </div>
+        <canvas id="graficoPeso" height="110"></canvas>
+      </section>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2 class="panel-title">Histórico Completo de Pesagens</h2>
-      </div>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Data e Hora</th>
-              <th>Tag NFC (UID)</th>
-              <th>Identificação / Nome</th>
-              <th>Peso Registrado</th>
-            </tr>
-          </thead>
-          <tbody id="tabelaHistorico">
-            <tr><td colspan="4">Carregando histórico...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Histórico Completo de Pesagens</h2>
+          <div class="controls-group">
+            <select id="filtroHistoricoAnimal">
+              <option value="TODOS">Todos os animais</option>
+            </select>
+            <button type="button" class="secondary small" id="btnExportarCsv">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Data e Hora</th>
+                <th>Tag NFC (UID)</th>
+                <th>Identificação / Nome</th>
+                <th>Peso Registrado</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaHistorico">
+              <tr><td colspan="4">Carregando histórico...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
   <div class="modal-backdrop" id="modalVacina">
@@ -482,6 +543,53 @@
     let dadosHistoricoGlobal = [];
     let chartInstance = null;
 
+    function formatarDataHora(valor) {
+      if (!valor) return "";
+      const str = String(valor).trim();
+
+      const matchBR = str.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (matchBR) {
+        const [, dia, mes, ano, hora = "00", min = "00"] = matchBR;
+        return `${dia}/${mes}/${ano} ${hora}:${min}`;
+      }
+
+      const dataObj = new Date(str);
+      if (!isNaN(dataObj.getTime())) {
+        const dia = String(dataObj.getDate()).padStart(2, "0");
+        const mes = String(dataObj.getMonth() + 1).padStart(2, "0");
+        const ano = dataObj.getFullYear();
+        const hora = String(dataObj.getHours()).padStart(2, "0");
+        const min = String(dataObj.getMinutes()).padStart(2, "0");
+        return `${dia}/${mes}/${ano} ${hora}:${min}`;
+      }
+
+      return str;
+    }
+
+    function timestampData(valor) {
+      if (!valor) return 0;
+      const str = String(valor).trim();
+      const matchBR = str.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (matchBR) {
+        const [, dia, mes, ano, hora = "00", min = "00", seg = "00"] = matchBR;
+        return new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hora), Number(min), Number(seg)).getTime();
+      }
+      const ts = new Date(str).getTime();
+      return isNaN(ts) ? 0 : ts;
+    }
+
+    function trocarAba(idAba) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("ativa", btn.getAttribute("data-tab") === idAba);
+      });
+      document.querySelectorAll(".tab-content").forEach(sec => {
+        sec.classList.toggle("ativa", sec.id === idAba);
+      });
+      if (idAba === "aba-evolucao") {
+        atualizarGrafico();
+      }
+    }
+
     async function carregarDados() {
       try {
         const resposta = await fetch(API_URL);
@@ -489,10 +597,13 @@
 
         if (json.status === "sucesso") {
           dadosRebanhoGlobal = Array.isArray(json.rebanho) ? json.rebanho : [];
-          dadosHistoricoGlobal = Array.isArray(json.historico) ? json.historico : [];
+          dadosHistoricoGlobal = Array.isArray(json.historico)
+            ? [...json.historico].sort((a, b) => timestampData(b.dataHora) - timestampData(a.dataHora))
+            : [];
+
           atualizarKPIs();
           renderizarTabelaRebanho(dadosRebanhoGlobal);
-          renderizarTabelaHistorico(dadosHistoricoGlobal);
+          filtrarHistorico();
           preencherSelectAnimais();
           atualizarGrafico();
         }
@@ -507,15 +618,13 @@
       const totalAnimais = dadosRebanhoGlobal.length;
       const somaPesos = dadosRebanhoGlobal.reduce((acc, item) => acc + (Number(item.pesoAtual) || 0), 0);
       const pesoMedio = totalAnimais > 0 ? (somaPesos / totalAnimais) : 0;
-      const arrobaMedia = pesoMedio / 30;
 
       document.getElementById("kpiTotalAnimais").innerText = totalAnimais;
       document.getElementById("kpiPesoMedio").innerText = `${pesoMedio.toFixed(1)} kg`;
-      document.getElementById("kpiArrobaMedia").innerText = `${arrobaMedia.toFixed(1)} @ média (peso vivo)`;
       document.getElementById("kpiTotalPesagens").innerText = dadosHistoricoGlobal.length;
 
       if (dadosHistoricoGlobal.length > 0) {
-        document.getElementById("kpiUltimaLeitura").innerText = `Última: ${dadosHistoricoGlobal[0].dataHora}`;
+        document.getElementById("kpiUltimaLeitura").innerText = `Última: ${formatarDataHora(dadosHistoricoGlobal[0].dataHora)}`;
       }
     }
 
@@ -583,6 +692,19 @@
       });
     }
 
+    function obterHistoricoFiltrado() {
+      const filtroAnimal = document.getElementById("filtroHistoricoAnimal").value;
+      if (!filtroAnimal || filtroAnimal === "TODOS") {
+        return dadosHistoricoGlobal;
+      }
+      return dadosHistoricoGlobal.filter(reg => String(reg.uid) === String(filtroAnimal));
+    }
+
+    function filtrarHistorico() {
+      const lista = obterHistoricoFiltrado();
+      renderizarTabelaHistorico(lista);
+    }
+
     function renderizarTabelaHistorico(lista) {
       const tbody = document.getElementById("tabelaHistorico");
       if (!lista || lista.length === 0) {
@@ -592,12 +714,41 @@
 
       tbody.innerHTML = lista.map(reg => `
         <tr>
-          <td>${reg.dataHora}</td>
+          <td>${formatarDataHora(reg.dataHora)}</td>
           <td>${reg.uid}</td>
           <td>${reg.nome}</td>
           <td><strong>${(Number(reg.peso) || 0).toFixed(1)} kg</strong></td>
         </tr>
       `).join("");
+    }
+
+    function exportarCsv() {
+      const lista = obterHistoricoFiltrado();
+      if (lista.length === 0) {
+        alert("Não há dados no histórico para exportar.");
+        return;
+      }
+
+      const linhas = [
+        ["Data e Hora", "UID Tag", "Nome / Brinco", "Peso (kg)"],
+        ...lista.map(r => [
+          `"${formatarDataHora(r.dataHora)}"`,
+          `"${r.uid}"`,
+          `"${String(r.nome || "").replace(/"/g, '""')}"`,
+          Number(r.peso) || 0
+        ])
+      ];
+
+      const csvContent = linhas.map(e => e.join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "historico_agrotag.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
     function filtrarRebanho() {
@@ -612,18 +763,83 @@
     }
 
     function preencherSelectAnimais() {
-      const select = document.getElementById("selectAnimalGrafico");
-      const valorAtual = select.value;
-      select.innerHTML = `<option value="TODOS">Todas as Pesagens (Cronológico)</option>`;
+      const selectGrafico = document.getElementById("selectAnimalGrafico");
+      const selectHistorico = document.getElementById("filtroHistoricoAnimal");
 
-      dadosRebanhoGlobal.forEach(animal => {
-        const option = document.createElement("option");
-        option.value = animal.uid;
-        option.textContent = `${animal.nome} (${animal.uid})`;
-        select.appendChild(option);
+      const valGrafico = selectGrafico.value;
+      const valHistorico = selectHistorico.value;
+
+      const opcoesAnimais = dadosRebanhoGlobal.map(animal =>
+        `<option value="${String(animal.uid).replace(/"/g, "&quot;")}">${animal.nome} (${animal.uid})</option>`
+      ).join("");
+
+      selectGrafico.innerHTML = `<option value="TODOS">Todas as Pesagens (Cronológico)</option>` + opcoesAnimais;
+      selectHistorico.innerHTML = `<option value="TODOS">Todos os animais</option>` + opcoesAnimais;
+
+      selectGrafico.value = valGrafico || "TODOS";
+      selectHistorico.value = valHistorico || "TODOS";
+    }
+
+    function atualizarGrafico() {
+      const filtro = document.getElementById("selectAnimalGrafico").value;
+      let dadosFiltrados = [...dadosHistoricoGlobal].sort((a, b) => timestampData(a.dataHora) - timestampData(b.dataHora));
+
+      if (filtro !== "TODOS") {
+        dadosFiltrados = dadosFiltrados.filter(item => String(item.uid) === String(filtro));
+      }
+
+      const labels = dadosFiltrados.map(item => `${formatarDataHora(item.dataHora)} (${item.nome})`);
+      const valores = dadosFiltrados.map(item => Number(item.peso) || 0);
+
+      let variacaoTexto = "0.0 kg";
+      if (valores.length >= 2) {
+        const diff = valores[valores.length - 1] - valores[0];
+        const sinal = diff > 0 ? "+" : "";
+        variacaoTexto = `${sinal}${diff.toFixed(1)} kg`;
+      }
+
+      document.getElementById("resumoGrafico").innerHTML = `
+        <span>Registros exibidos: <strong>${valores.length}</strong></span>
+        <span>Variação no período: <strong>${variacaoTexto}</strong></span>
+      `;
+
+      const ctx = document.getElementById("graficoPeso").getContext("2d");
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Peso (kg)',
+            data: valores,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            borderWidth: 2,
+            tension: 0.3,
+            fill: true,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', maxRotation: 40, minRotation: 0 },
+              grid: { color: '#334155' }
+            },
+            y: {
+              ticks: { color: '#94a3b8' },
+              grid: { color: '#334155' }
+            }
+          }
+        }
       });
-
-      select.value = valorAtual || "TODOS";
     }
 
     function abrirModalVacina(uidSelecionado = "") {
@@ -790,56 +1006,6 @@
       }
     }
 
-    function atualizarGrafico() {
-      const filtro = document.getElementById("selectAnimalGrafico").value;
-      let dadosFiltrados = [...dadosHistoricoGlobal].reverse();
-
-      if (filtro !== "TODOS") {
-        dadosFiltrados = dadosFiltrados.filter(item => String(item.uid) === String(filtro));
-      }
-
-      const labels = dadosFiltrados.map(item => `${item.dataHora} (${item.nome})`);
-      const valores = dadosFiltrados.map(item => Number(item.peso) || 0);
-
-      const ctx = document.getElementById("graficoPeso").getContext("2d");
-      if (chartInstance) {
-        chartInstance.destroy();
-      }
-
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: labels,
-          datasets: [{
-            label: 'Peso (kg)',
-            data: valores,
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-            borderWidth: 2,
-            tension: 0.3,
-            fill: true,
-            pointRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            legend: { display: false }
-          },
-          scales: {
-            x: {
-              ticks: { color: '#94a3b8', maxRotation: 45, minRotation: 0 },
-              grid: { color: '#334155' }
-            },
-            y: {
-              ticks: { color: '#94a3b8' },
-              grid: { color: '#334155' }
-            }
-          }
-        }
-      });
-    }
-
     function abrirModalSimulacao() {
       document.getElementById("modalSimulacao").classList.add("aberto");
     }
@@ -881,6 +1047,10 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => trocarAba(btn.getAttribute("data-tab")));
+      });
+
       document.getElementById("btnAbrirVacina").addEventListener("click", () => abrirModalVacina());
       document.getElementById("btnCancelarVacina").addEventListener("click", fecharModalVacina);
       document.getElementById("btnSalvarVacina").addEventListener("click", salvarVacina);
@@ -896,6 +1066,8 @@
       document.getElementById("btnAtualizar").addEventListener("click", carregarDados);
       document.getElementById("campoBusca").addEventListener("keyup", filtrarRebanho);
       document.getElementById("selectAnimalGrafico").addEventListener("change", atualizarGrafico);
+      document.getElementById("filtroHistoricoAnimal").addEventListener("change", filtrarHistorico);
+      document.getElementById("btnExportarCsv").addEventListener("click", exportarCsv);
 
       carregarDados();
     });
